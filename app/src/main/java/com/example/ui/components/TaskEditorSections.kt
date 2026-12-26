@@ -973,34 +973,27 @@ internal fun TaskEditorDialogs(
         val baseCal = Calendar.getInstance().apply {
             timeInMillis = state.nagWindowStartMillis ?: System.currentTimeMillis()
         }
-        val tpState = rememberTimePickerState(
+        VigilTimePickerDialog(
+            title = "Window Start Time",
             initialHour = baseCal.get(Calendar.HOUR_OF_DAY),
             initialMinute = baseCal.get(Calendar.MINUTE),
-        )
-        AlertDialog(
-            onDismissRequest = { state.showWindowStartTimePicker = false },
-            title = { Text("Window Start Time") },
-            text = { TimePicker(state = tpState) },
-            confirmButton = {
-                TextButton(onClick = {
-                    val prevStart = state.nagWindowStartMillis ?: System.currentTimeMillis()
-                    val prevDuration = state.expirationTimeMillis?.let { (it - prevStart).takeIf { d -> d > 0L } }
-                    baseCal.set(Calendar.HOUR_OF_DAY, tpState.hour)
-                    baseCal.set(Calendar.MINUTE, tpState.minute)
-                    baseCal.set(Calendar.SECOND, 0)
-                    baseCal.set(Calendar.MILLISECOND, 0)
-                    val nextStart = baseCal.timeInMillis
-                    state.nagWindowStartMillis = nextStart
-                    val exp = state.expirationTimeMillis
-                    if (prevDuration != null && (exp == null || nextStart >= exp)) {
-                        state.expirationTimeMillis = nextStart + prevDuration
-                    }
-                    state.showWindowStartTimePicker = false
-                }) { Text("Set Time") }
+            confirmLabel = "Set Time",
+            onConfirm = { hour24, minute ->
+                val prevStart = state.nagWindowStartMillis ?: System.currentTimeMillis()
+                val prevDuration = state.expirationTimeMillis?.let { (it - prevStart).takeIf { d -> d > 0L } }
+                baseCal.set(Calendar.HOUR_OF_DAY, hour24)
+                baseCal.set(Calendar.MINUTE, minute)
+                baseCal.set(Calendar.SECOND, 0)
+                baseCal.set(Calendar.MILLISECOND, 0)
+                val nextStart = baseCal.timeInMillis
+                state.nagWindowStartMillis = nextStart
+                val exp = state.expirationTimeMillis
+                if (prevDuration != null && (exp == null || nextStart >= exp)) {
+                    state.expirationTimeMillis = nextStart + prevDuration
+                }
+                state.showWindowStartTimePicker = false
             },
-            dismissButton = {
-                TextButton(onClick = { state.showWindowStartTimePicker = false }) { Text("Cancel") }
-            },
+            onDismiss = { state.showWindowStartTimePicker = false },
         )
     }
 
@@ -1044,27 +1037,20 @@ internal fun TaskEditorDialogs(
         val baseCal = Calendar.getInstance().apply {
             timeInMillis = state.expirationTimeMillis ?: (System.currentTimeMillis() + 12L * 3_600_000L)
         }
-        val tpState = rememberTimePickerState(
+        VigilTimePickerDialog(
+            title = "Expiration Time",
             initialHour = baseCal.get(Calendar.HOUR_OF_DAY),
             initialMinute = baseCal.get(Calendar.MINUTE),
-        )
-        AlertDialog(
-            onDismissRequest = { state.showExpirationTimePicker = false },
-            title = { Text("Expiration Time") },
-            text = { TimePicker(state = tpState) },
-            confirmButton = {
-                TextButton(onClick = {
-                    baseCal.set(Calendar.HOUR_OF_DAY, tpState.hour)
-                    baseCal.set(Calendar.MINUTE, tpState.minute)
-                    baseCal.set(Calendar.SECOND, 0)
-                    baseCal.set(Calendar.MILLISECOND, 0)
-                    state.expirationTimeMillis = baseCal.timeInMillis
-                    state.showExpirationTimePicker = false
-                }) { Text("Set Time") }
+            confirmLabel = "Set Time",
+            onConfirm = { hour24, minute ->
+                baseCal.set(Calendar.HOUR_OF_DAY, hour24)
+                baseCal.set(Calendar.MINUTE, minute)
+                baseCal.set(Calendar.SECOND, 0)
+                baseCal.set(Calendar.MILLISECOND, 0)
+                state.expirationTimeMillis = baseCal.timeInMillis
+                state.showExpirationTimePicker = false
             },
-            dismissButton = {
-                TextButton(onClick = { state.showExpirationTimePicker = false }) { Text("Cancel") }
-            },
+            onDismiss = { state.showExpirationTimePicker = false },
         )
     }
 
@@ -1072,28 +1058,21 @@ internal fun TaskEditorDialogs(
         val baseCal = Calendar.getInstance().apply {
             timeInMillis = state.dueTimeMillis ?: (System.currentTimeMillis() + 3600_000L)
         }
-        val tpState = rememberTimePickerState(
+        VigilTimePickerDialog(
+            title = "Exact Time",
             initialHour = baseCal.get(Calendar.HOUR_OF_DAY),
             initialMinute = baseCal.get(Calendar.MINUTE),
-        )
-        AlertDialog(
-            onDismissRequest = { state.showTimePicker = false },
-            title = { Text("Exact Time") },
-            text = { TimePicker(state = tpState) },
-            confirmButton = {
-                TextButton(onClick = {
-                    baseCal.set(Calendar.HOUR_OF_DAY, tpState.hour)
-                    baseCal.set(Calendar.MINUTE, tpState.minute)
-                    baseCal.set(Calendar.SECOND, 0)
-                    baseCal.set(Calendar.MILLISECOND, 0)
-                    state.dueTimeMillis = baseCal.timeInMillis
-                    state.hasExactTime = true
-                    state.showTimePicker = false
-                }) { Text("Set Time") }
+            confirmLabel = "Set Time",
+            onConfirm = { hour24, minute ->
+                baseCal.set(Calendar.HOUR_OF_DAY, hour24)
+                baseCal.set(Calendar.MINUTE, minute)
+                baseCal.set(Calendar.SECOND, 0)
+                baseCal.set(Calendar.MILLISECOND, 0)
+                state.dueTimeMillis = baseCal.timeInMillis
+                state.hasExactTime = true
+                state.showTimePicker = false
             },
-            dismissButton = {
-                TextButton(onClick = { state.showTimePicker = false }) { Text("Cancel") }
-            },
+            onDismiss = { state.showTimePicker = false },
         )
     }
 

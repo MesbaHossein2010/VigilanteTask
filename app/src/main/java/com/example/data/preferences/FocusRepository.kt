@@ -58,7 +58,7 @@ class FocusRepository(private val context: Context) {
         val CUSTOM_PLEDGE = stringPreferencesKey("focus_custom_pledge")
         val STRICT_PLEDGE_RESET = booleanPreferencesKey("focus_strict_pledge_reset")
 
-        val PIN_SCREEN = booleanPreferencesKey("focus_pin_screen")
+        val PIN_SCREEN = booleanPreferencesKey("focus_pin_screen_opt_in")
         val STRICT_GUARD = booleanPreferencesKey("focus_strict_guard")
 
         val COMPLETED_SESSIONS = intPreferencesKey("stats_completed_sessions")
@@ -93,7 +93,7 @@ class FocusRepository(private val context: Context) {
             pledgeSentenceCount = (p[Keys.PLEDGE_SENTENCES] ?: 3).coerceIn(FocusLimits.MIN_PLEDGE_SENTENCES, FocusLimits.MAX_PLEDGE_SENTENCES),
             customPledgeText = p[Keys.CUSTOM_PLEDGE] ?: "",
             strictPledgeResetOnTypo = p[Keys.STRICT_PLEDGE_RESET] ?: true,
-            pinScreen = p[Keys.PIN_SCREEN] ?: true,
+            pinScreen = p[Keys.PIN_SCREEN] ?: false,
             strictGuard = p[Keys.STRICT_GUARD] ?: true,
         )
     }

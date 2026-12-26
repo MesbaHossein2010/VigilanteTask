@@ -730,32 +730,23 @@ private fun ManualReminderPickers(state: TaskEditorState) {
         val localCal = remember(target.triggerAtMillis) {
             Calendar.getInstance().apply { timeInMillis = target.triggerAtMillis }
         }
-        val timePickerState = rememberTimePickerState(
+        VigilTimePickerDialog(
+            title = "Reminder Time",
             initialHour = localCal.get(Calendar.HOUR_OF_DAY),
             initialMinute = localCal.get(Calendar.MINUTE),
-        )
-        AlertDialog(
-            onDismissRequest = { state.showManualTimePicker = false },
-            title = { Text("Reminder Time") },
-            text = { TimePicker(state = timePickerState) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        val updated = Calendar.getInstance().apply {
-                            timeInMillis = target.triggerAtMillis
-                            set(Calendar.HOUR_OF_DAY, timePickerState.hour)
-                            set(Calendar.MINUTE, timePickerState.minute)
-                            set(Calendar.SECOND, 0)
-                            set(Calendar.MILLISECOND, 0)
-                        }.timeInMillis
-                        state.updateManualReminderTime(target.id, updated)
-                        state.showManualTimePicker = false
-                    }
-                ) { Text("OK") }
+            confirmLabel = "OK",
+            onConfirm = { hour24, minute ->
+                val updated = Calendar.getInstance().apply {
+                    timeInMillis = target.triggerAtMillis
+                    set(Calendar.HOUR_OF_DAY, hour24)
+                    set(Calendar.MINUTE, minute)
+                    set(Calendar.SECOND, 0)
+                    set(Calendar.MILLISECOND, 0)
+                }.timeInMillis
+                state.updateManualReminderTime(target.id, updated)
+                state.showManualTimePicker = false
             },
-            dismissButton = {
-                TextButton(onClick = { state.showManualTimePicker = false }) { Text("Cancel") }
-            },
+            onDismiss = { state.showManualTimePicker = false },
         )
     }
 }

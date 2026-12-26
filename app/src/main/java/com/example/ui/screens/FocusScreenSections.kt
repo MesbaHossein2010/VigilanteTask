@@ -683,9 +683,9 @@ internal fun FocusShieldTabContent(
                 Text("EXTRA LOCK LAYERS", style = MonoTimeStyle, color = MaterialTheme.colorScheme.primary)
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-                        Text("Pin Screen (Lockdown Mode)", style = MaterialTheme.typography.titleSmall)
+                        Text("Pin Screen (System Lock)", style = MaterialTheme.typography.titleSmall)
                         Text(
-                            "Also enables Android Screen Pinning during Full Phone Lockdown.",
+                            "Optional backup lock. Shows Android's system \"App is pinned / Got it\" popup — unnecessary when Accessibility Guard is ON.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )

@@ -85,7 +85,7 @@ data class FocusSessionState(
     val pledgeSentenceCount: Int = 3,
     val customPledgeText: String = "",
     val strictPledgeResetOnTypo: Boolean = true,
-    val pinScreen: Boolean = true,
+    val pinScreen: Boolean = false,
     val strictGuard: Boolean = true,
 ) {
     fun remainingMillis(nowMillis: Long = System.currentTimeMillis()): Long =

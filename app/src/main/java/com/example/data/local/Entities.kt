@@ -140,7 +140,7 @@ data class FocusPresetEntity(
     val pledgeSentenceCount: Int = 3,
     val customPledgeText: String = "",
     val strictPledgeResetOnTypo: Boolean = true,
-    val pinScreen: Boolean = true,
+    val pinScreen: Boolean = false,
     val strictGuard: Boolean = true,
     val createdAt: Long = System.currentTimeMillis(),
     val updatedAt: Long = System.currentTimeMillis(),

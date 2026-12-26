@@ -268,7 +268,7 @@ object TaskBackupManager {
                         pledgeSentenceCount = obj.optInt("pledgeSentenceCount", 3),
                         customPledgeText = obj.optString("customPledgeText", ""),
                         strictPledgeResetOnTypo = obj.optBoolean("strictPledgeResetOnTypo", true),
-                        pinScreen = obj.optBoolean("pinScreen", true),
+                        pinScreen = obj.optBoolean("pinScreen", false),
                         strictGuard = obj.optBoolean("strictGuard", true),
                         createdAt = obj.optLong("createdAt", System.currentTimeMillis()),
                         updatedAt = obj.optLong("updatedAt", System.currentTimeMillis()),
