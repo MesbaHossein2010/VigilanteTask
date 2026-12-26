@@ -503,6 +503,7 @@ fun FocusScreen(
                         FocusPresetsSection(
                             presets = focusPresets,
                             selectedPresetId = selectedPresetId,
+                            currentConfig = buildConfig(),
                             onApplyPreset = { preset -> applyPresetToEditor(preset) },
                             onQuickStartPreset = { preset ->
                                 applyPresetToEditor(preset)

@@ -18,8 +18,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -89,6 +87,7 @@ private val FocusPresetPalette = listOf(
 internal fun FocusPresetsSection(
     presets: List<FocusPresetEntity>,
     selectedPresetId: Long?,
+    currentConfig: FocusSessionState,
     onApplyPreset: (FocusPresetEntity) -> Unit,
     onQuickStartPreset: (FocusPresetEntity) -> Unit,
     onCreateNewPreset: () -> Unit,
@@ -98,6 +97,9 @@ internal fun FocusPresetsSection(
     val activePreset = remember(presets, selectedPresetId) {
         selectedPresetId?.let { id -> presets.firstOrNull { it.id == id } }
     }
+    val hasUnsavedChanges = remember(activePreset, currentConfig) {
+        activePreset != null && isPresetConfigModified(activePreset, currentConfig)
+    }
 
     Surface(
         shape = RoundedCornerShape(22.dp),
@@ -105,17 +107,18 @@ internal fun FocusPresetsSection(
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Column(modifier = Modifier.padding(vertical = 14.dp)) {
+        Column {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
+                    .padding(start = 16.dp, end = 10.dp, top = 8.dp, bottom = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.weight(1f),
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Bookmark,
@@ -124,89 +127,107 @@ internal fun FocusPresetsSection(
                         modifier = Modifier.size(16.dp),
                     )
                     Text(
-                        text = "CUSTOM PRESETS",
+                        text = if (presets.isEmpty()) "PRESETS" else "PRESETS (${presets.size})",
                         style = MonoTimeStyle,
                         color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
                     )
                 }
 
-                FilledTonalButton(
-                    onClick = onCreateNewPreset,
-                    shape = RoundedCornerShape(99.dp),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                    modifier = Modifier
-                        .height(48.dp)
-                        .testTag("focus_save_preset_button"),
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text("Save Current", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold))
-                }
-            }
+                    if (activePreset != null && hasUnsavedChanges) {
+                        TextButton(
+                            onClick = { onUpdateSelectedPreset(activePreset) },
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                            modifier = Modifier
+                                .height(48.dp)
+                                .testTag("focus_update_active_preset_button"),
+                        ) {
+                            Text(
+                                text = "Update",
+                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                            )
+                        }
+                    }
 
-            Spacer(modifier = Modifier.height(8.dp))
-
-            if (presets.isEmpty()) {
-                Text(
-                    text = "Save your current timer, blocked apps & unlock challenge as a preset (e.g. \"Study Math\") so you or Vigil AI can trigger it anytime and track hours per topic.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                )
-            } else {
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    items(presets, key = { it.id }) { preset ->
-                        val isSelected = preset.id == selectedPresetId
-                        val accent = Color(preset.colorHex)
-                        FocusPresetCard(
-                            preset = preset,
-                            accent = accent,
-                            isSelected = isSelected,
-                            onApply = { onApplyPreset(preset) },
-                            onStart = { onQuickStartPreset(preset) },
-                            onEdit = { onEditPreset(preset) },
+                    TextButton(
+                        onClick = onCreateNewPreset,
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                        modifier = Modifier
+                            .height(48.dp)
+                            .testTag("focus_save_preset_button"),
+                    ) {
+                        Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(3.dp))
+                        Text(
+                            text = "Save",
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                         )
                     }
                 }
             }
 
-            if (activePreset != null) {
-                Spacer(modifier = Modifier.height(10.dp))
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Text(
-                        text = "Loaded: ${activePreset.name}",
-                        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                    TextButton(
-                        onClick = { onUpdateSelectedPreset(activePreset) },
-                        modifier = Modifier.testTag("focus_update_active_preset_button"),
-                    ) {
-                        Text("Update Preset")
+            if (presets.isEmpty()) {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                Text(
+                    text = "Save your current timer, blocked apps & unlock challenge (e.g. \"Study Math\") for one-tap reuse and AI launch.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                )
+            } else {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                presets.forEachIndexed { index, preset ->
+                    if (index > 0) {
+                        HorizontalDivider(
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f),
+                            modifier = Modifier.padding(start = 42.dp, end = 16.dp),
+                        )
                     }
+                    FocusPresetRow(
+                        preset = preset,
+                        accent = Color(preset.colorHex),
+                        isSelected = preset.id == selectedPresetId,
+                        isModified = preset.id == selectedPresetId && hasUnsavedChanges,
+                        onApply = { onApplyPreset(preset) },
+                        onStart = { onQuickStartPreset(preset) },
+                        onEdit = { onEditPreset(preset) },
+                    )
                 }
             }
         }
     }
 }
 
+private fun isPresetConfigModified(preset: FocusPresetEntity, state: FocusSessionState): Boolean {
+    return preset.name != state.label.trim() ||
+        preset.durationMinutes != state.durationMinutes ||
+        preset.focusMode != state.focusMode ||
+        preset.blockedPackagesSet != state.blockedPackages ||
+        preset.blockSettingsDuringFocus != state.blockSettingsDuringFocus ||
+        preset.challengeType != state.challengeType ||
+        preset.stepTarget != state.stepTarget ||
+        preset.mathProblemCount != state.mathProblemCount ||
+        preset.mathDifficulty != state.mathDifficulty ||
+        preset.photoCountTarget != state.photoCountTarget ||
+        preset.photoMinBrightnessPct != state.photoMinBrightnessPct ||
+        preset.photoMinDetailPct != state.photoMinDetailPct ||
+        preset.pledgeSentenceCount != state.pledgeSentenceCount ||
+        preset.customPledgeText != state.customPledgeText ||
+        preset.strictPledgeResetOnTypo != state.strictPledgeResetOnTypo ||
+        preset.pinScreen != state.pinScreen ||
+        preset.strictGuard != state.strictGuard
+}
+
 @Composable
-private fun FocusPresetCard(
+private fun FocusPresetRow(
     preset: FocusPresetEntity,
     accent: Color,
     isSelected: Boolean,
+    isModified: Boolean,
     onApply: () -> Unit,
     onStart: () -> Unit,
     onEdit: () -> Unit,
@@ -215,7 +236,7 @@ private fun FocusPresetCard(
         UnlockChallengeType.WALK_STEPS -> "${preset.stepTarget} steps"
         UnlockChallengeType.OUTDOOR_PHOTO -> "${preset.photoCountTarget} photo${if (preset.photoCountTarget == 1) "" else "s"}"
         UnlockChallengeType.MATH_GAUNTLET -> "${preset.mathProblemCount} math"
-        UnlockChallengeType.TYPING_PLEDGE -> "${preset.pledgeSentenceCount}-line pledge"
+        UnlockChallengeType.TYPING_PLEDGE -> "${preset.pledgeSentenceCount} line${if (preset.pledgeSentenceCount == 1) "" else "s"}"
     }
     val modeShort = if (preset.focusMode == FocusMode.STRICT_LOCKDOWN) {
         "Lockdown"
@@ -223,86 +244,95 @@ private fun FocusPresetCard(
         "${preset.blockedPackagesSet.size} apps"
     }
 
-    Surface(
-        onClick = onApply,
-        shape = RoundedCornerShape(18.dp),
-        color = if (isSelected) accent.copy(alpha = 0.14f) else MaterialTheme.colorScheme.surface,
-        border = BorderStroke(
-            if (isSelected) 1.5.dp else 1.dp,
-            if (isSelected) accent else MaterialTheme.colorScheme.outlineVariant,
-        ),
+    Row(
         modifier = Modifier
-            .width(214.dp)
+            .fillMaxWidth()
+            .background(if (isSelected) accent.copy(alpha = 0.09f) else Color.Transparent)
+            .clickable(onClick = onApply)
+            .padding(start = 16.dp, end = 6.dp, top = 6.dp, bottom = 6.dp)
             .testTag("focus_preset_card_${preset.id}"),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Column(modifier = Modifier.padding(12.dp)) {
+        if (isSelected) {
+            Icon(
+                imageVector = Icons.Rounded.CheckCircle,
+                contentDescription = "Selected preset",
+                tint = accent,
+                modifier = Modifier.size(16.dp),
+            )
+        } else {
+            Box(
+                modifier = Modifier
+                    .padding(horizontal = 3.dp)
+                    .size(10.dp)
+                    .clip(CircleShape)
+                    .background(accent),
+            )
+        }
+
+        Column(modifier = Modifier.weight(1f)) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(10.dp)
-                        .clip(CircleShape)
-                        .background(accent),
-                )
                 Text(
                     text = preset.name,
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
+                    ),
+                    color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f, fill = false),
                 )
-                IconButton(
-                    onClick = onEdit,
-                    modifier = Modifier.testTag("focus_preset_edit_${preset.id}"),
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Edit,
-                        contentDescription = "Edit preset ${preset.name}",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(18.dp),
+                if (isModified) {
+                    Text(
+                        text = "• edited",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
                     )
                 }
             }
+            Text(
+                text = "${FocusAnalyticsHelper.formatMinutes(preset.durationMinutes)} · $modeShort · $challengeShort",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
+        IconButton(
+            onClick = onEdit,
+            modifier = Modifier.testTag("focus_preset_edit_${preset.id}"),
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Edit,
+                contentDescription = "Edit preset ${preset.name}",
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(18.dp),
+            )
+        }
+
+        IconButton(
+            onClick = onStart,
+            modifier = Modifier.testTag("focus_preset_start_${preset.id}"),
+        ) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(34.dp)
+                    .clip(CircleShape)
+                    .background(accent),
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "${FocusAnalyticsHelper.formatMinutes(preset.durationMinutes)} · $modeShort",
-                        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        text = challengeShort,
-                        style = MonoTimeStyle,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                Spacer(modifier = Modifier.width(6.dp))
-                FilledTonalIconButton(
-                    onClick = onStart,
-                    colors = IconButtonDefaults.filledTonalIconButtonColors(
-                        containerColor = accent,
-                        contentColor = Color.White,
-                    ),
-                    modifier = Modifier.testTag("focus_preset_start_${preset.id}"),
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.PlayArrow,
-                        contentDescription = "Start ${preset.name}",
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
+                Icon(
+                    imageVector = Icons.Rounded.PlayArrow,
+                    contentDescription = "Start ${preset.name}",
+                    tint = Color.White,
+                    modifier = Modifier.size(20.dp),
+                )
             }
         }
     }

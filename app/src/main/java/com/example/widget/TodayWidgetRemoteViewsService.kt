@@ -266,7 +266,12 @@ private class TodayWidgetViewsFactory(
                                         parts.add("Next ${TimeFormatters.formatCountdown(task.nextNagAtMillis, nowMs)}")
                                     }
                                 }
-                                else -> parts.add("Open-ended")
+                                else -> {
+                                    parts.add("Open-ended")
+                                    if (task.nextNagAtMillis != null && task.nextNagAtMillis > nowMs) {
+                                        parts.add("Next ${TimeFormatters.formatCountdown(task.nextNagAtMillis, nowMs)}")
+                                    }
+                                }
                             }
                         } else if (task.effectiveTriggerMillis != null) {
                             parts.add(TimeFormatters.formatDueSummary(task.dueTimeMillis, task.hasExactTime, task.snoozedUntilMillis))
@@ -310,7 +315,12 @@ private class TodayWidgetViewsFactory(
                                         metaParts.add("Next ${TimeFormatters.formatCountdown(task.nextNagAtMillis, nowMs)}")
                                     }
                                 }
-                                else -> metaParts.add("Open-ended nudge")
+                                else -> {
+                                    metaParts.add("Open-ended nudge")
+                                    if (task.nextNagAtMillis != null && task.nextNagAtMillis > nowMs) {
+                                        metaParts.add("Next ${TimeFormatters.formatCountdown(task.nextNagAtMillis, nowMs)}")
+                                    }
+                                }
                             }
                             if (task.recurrence != com.example.data.local.RecurrenceType.NONE) {
                                 metaParts.add(task.recurrence.label)

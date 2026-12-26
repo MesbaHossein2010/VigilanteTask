@@ -91,18 +91,61 @@ internal fun FocusSessionTabContent(
     val durationPresets = listOf(15, 25, 45, 60, 90, 120, 180)
     val labelPresets = listOf("Deep Study", "Work Sprint", "Exam Prep", "No Social")
 
-    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        // Live compact stats row
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        // Slim tappable summary bar (full breakdown lives in the Stats tab)
+        val hrs = focusStats.totalFocusedMinutes / 60
+        val mins = focusStats.totalFocusedMinutes % 60
+        val focusedText = if (hrs > 0) "${hrs}h ${mins}m" else "${mins}m"
+        Surface(
+            onClick = { onJumpToTab(FocusSectionTab.STATS) },
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(48.dp)
+                .testTag("focus_session_stats_strip"),
         ) {
-            FocusCompactStat(Icons.Rounded.Verified, "${focusStats.completedSessions}", "Done", Modifier.weight(1f))
-            val hrs = focusStats.totalFocusedMinutes / 60
-            val mins = focusStats.totalFocusedMinutes % 60
-            val focusedText = if (hrs > 0) "${hrs}h ${mins}m" else "${mins}m"
-            FocusCompactStat(Icons.Rounded.Schedule, focusedText, "Focused", Modifier.weight(1f))
-            FocusCompactStat(Icons.Rounded.LocalFireDepartment, "${focusStats.currentStreakDays}d", "Streak", Modifier.weight(1f))
+            Row(
+                modifier = Modifier.padding(horizontal = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Icon(Icons.Rounded.Schedule, contentDescription = null, tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(16.dp))
+                        Text(focusedText, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold), maxLines = 1)
+                    }
+                    Text("·", color = MaterialTheme.colorScheme.outlineVariant)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Icon(Icons.Rounded.Verified, contentDescription = null, tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(16.dp))
+                        Text("${focusStats.completedSessions} done", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                    }
+                    Text("·", color = MaterialTheme.colorScheme.outlineVariant)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Icon(Icons.Rounded.LocalFireDepartment, contentDescription = null, tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(16.dp))
+                        Text("${focusStats.currentStreakDays}d", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold), maxLines = 1)
+                    }
+                }
+                Text(
+                    text = "Stats",
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
         }
 
         presetsSection()

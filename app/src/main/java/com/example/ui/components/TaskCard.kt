@@ -89,11 +89,12 @@ fun TaskCard(
     onToggleStar: () -> Unit,
     onQuickReschedule: () -> Unit,
     modifier: Modifier = Modifier,
+    nowMillis: Long = System.currentTimeMillis(),
 ) {
     val task = item.task
     val semantic = VigilThemeTokens.colors
     val pColor = priorityColor(task.priority)
-    val now = System.currentTimeMillis()
+    val now = nowMillis
     val trigger = task.effectiveTriggerMillis
     val isOverdue = !task.isCompleted && trigger != null && trigger < now
 
@@ -275,6 +276,60 @@ fun TaskCard(
                     }
                 }
 
+                if (task.isNagging && !task.isCompleted && !task.nagMissed) {
+                    val nextNagLine = when {
+                        isNagResting && task.nextNagAtMillis != null && task.nextNagAtMillis > now -> {
+                            val whenText = if (TimeFormatters.isToday(task.nextNagAtMillis, now)) {
+                                TimeFormatters.formatClockTime(task.nextNagAtMillis)
+                            } else {
+                                TimeFormatters.formatDateTimeCompact(task.nextNagAtMillis, now)
+                            }
+                            "First nag · $whenText (${TimeFormatters.formatCountdown(task.nextNagAtMillis, now)})"
+                        }
+                        task.nextNagAtMillis != null && task.nextNagAtMillis > now -> {
+                            val whenText = if (TimeFormatters.isToday(task.nextNagAtMillis, now)) {
+                                TimeFormatters.formatClockTime(task.nextNagAtMillis)
+                            } else {
+                                TimeFormatters.formatDateTimeCompact(task.nextNagAtMillis, now)
+                            }
+                            "Next nag · $whenText (${TimeFormatters.formatCountdown(task.nextNagAtMillis, now)})"
+                        }
+                        task.nextNagAtMillis != null -> "Next nag · Firing soon"
+                        task.expirationTimeMillis != null && task.expirationTimeMillis > now -> {
+                            val expText = if (TimeFormatters.isToday(task.expirationTimeMillis, now)) {
+                                TimeFormatters.formatClockTime(task.expirationTimeMillis)
+                            } else {
+                                TimeFormatters.formatDateTimeCompact(task.expirationTimeMillis, now)
+                            }
+                            "Final alert · $expText"
+                        }
+                        else -> null
+                    }
+                    if (nextNagLine != null) {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Schedule,
+                                contentDescription = null,
+                                tint = nagAccentColor,
+                                modifier = Modifier.size(13.dp),
+                            )
+                            Text(
+                                text = nextNagLine,
+                                style = MonoTimeStyle.copy(
+                                    fontSize = androidx.compose.ui.unit.TextUnit(11f, androidx.compose.ui.unit.TextUnitType.Sp),
+                                ),
+                                color = nagAccentColor,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+
                 if (hasMetadata) {
                     Spacer(modifier = Modifier.height(8.dp))
                     FlowRow(
@@ -377,19 +432,6 @@ fun TaskCard(
                                 tint = nagAccentColor,
                                 bg = nagAccentColor.copy(alpha = 0.13f),
                             )
-                            if (!task.isCompleted && !task.nagMissed && task.nextNagAtMillis != null && task.nextNagAtMillis > now) {
-                                val label = if (isNagResting) {
-                                    "First: ${TimeFormatters.formatDateTimeCompact(task.nextNagAtMillis, now)}"
-                                } else {
-                                    "Next: ${TimeFormatters.formatCountdown(task.nextNagAtMillis, now)}"
-                                }
-                                MetaBadge(
-                                    icon = Icons.Rounded.Schedule,
-                                    text = label,
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    bg = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
-                                )
-                            }
                         } else if (task.isRenotifyOverdue && !task.isCompleted) {
                             MetaBadge(
                                 icon = Icons.Rounded.NotificationsActive,

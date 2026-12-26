@@ -525,6 +525,7 @@ fun TasksScreen(
                                 onToggleComplete = { onToggleComplete(details.task) },
                                 onToggleStar = { onToggleStar(details.task) },
                                 onQuickReschedule = { onQuickReschedule(details.task) },
+                                nowMillis = now,
                             )
                         }
                     }
@@ -558,6 +559,7 @@ fun TasksScreen(
                                 onToggleComplete = { onToggleComplete(details.task) },
                                 onToggleStar = { onToggleStar(details.task) },
                                 onQuickReschedule = { onQuickReschedule(details.task) },
+                                nowMillis = now,
                             )
                         }
                     }
@@ -590,6 +592,7 @@ fun TasksScreen(
                                 onToggleComplete = { onToggleComplete(details.task) },
                                 onToggleStar = { onToggleStar(details.task) },
                                 onQuickReschedule = { onQuickReschedule(details.task) },
+                                nowMillis = now,
                             )
                         }
                     }
@@ -622,6 +625,7 @@ fun TasksScreen(
                                 onToggleComplete = { onToggleComplete(details.task) },
                                 onToggleStar = { onToggleStar(details.task) },
                                 onQuickReschedule = { onQuickReschedule(details.task) },
+                                nowMillis = now,
                             )
                         }
                     }
@@ -655,6 +659,7 @@ fun TasksScreen(
                                 onToggleComplete = { onToggleComplete(details.task) },
                                 onToggleStar = { onToggleStar(details.task) },
                                 onQuickReschedule = { onQuickReschedule(details.task) },
+                                nowMillis = now,
                             )
                         }
                     }
@@ -688,6 +693,7 @@ fun TasksScreen(
                                 onToggleComplete = { onToggleComplete(details.task) },
                                 onToggleStar = { onToggleStar(details.task) },
                                 onQuickReschedule = { onQuickReschedule(details.task) },
+                                nowMillis = now,
                             )
                         }
                     }
