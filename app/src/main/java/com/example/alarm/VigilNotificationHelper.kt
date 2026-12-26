@@ -288,7 +288,7 @@ object VigilNotificationHelper {
         val resolvedMode = effectiveDeliveryMode
             ?: if (task.isNagging) NagCurveHelper.deliveryModeForTask(task, task.nagNextIndex) else task.deliveryMode
         val isPersistent = when {
-            isPreReminder -> true
+            isPreReminder -> false
             task.isNagging -> resolvedMode == DeliveryMode.PERSISTENT
             else -> resolvedMode != DeliveryMode.STANDARD || settings.stickyNotifications
         }
@@ -409,7 +409,8 @@ object VigilNotificationHelper {
             putExtra(EXTRA_TASK_ID, task.id)
             putExtra(EXTRA_NOTIF_ID, notifId)
             putExtra(EXTRA_IS_TEST, isTest)
-            putExtra("extra_silent_dismiss", task.isNagging)
+            putExtra(EXTRA_IS_PRE_REMINDER, isPreReminder)
+            putExtra("extra_silent_dismiss", task.isNagging || isPreReminder)
         }
         val dismissPending = PendingIntent.getBroadcast(
             context,
@@ -418,8 +419,8 @@ object VigilNotificationHelper {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
-        if (task.isNagging && !isTest) {
-            // Nagging notifications (both Simple & Pinned): only Okay (wait for next nag) + Done
+        if ((task.isNagging || isPreReminder) && !isTest) {
+            // Nagging notifications & pre-reminders: Okay (quietly dismiss this alert) + Done
             builder
                 .addAction(
                     R.drawable.ic_stat_vigil,

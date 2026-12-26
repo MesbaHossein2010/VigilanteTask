@@ -25,7 +25,10 @@ class NotificationActionReceiver : BroadcastReceiver() {
                 when (intent.action) {
                     VigilNotificationHelper.ACTION_DISMISS -> {
                         if (notifId != 0) nm.cancel(notifId)
-                        AlarmRingingService.stop(context)
+                        val isPreDismiss = intent.getBooleanExtra(VigilNotificationHelper.EXTRA_IS_PRE_REMINDER, false)
+                        if (!isPreDismiss) {
+                            AlarmRingingService.stop(context)
+                        }
                         VigilNotificationHelper.refreshActiveNotifications(context)
                         com.example.widget.WidgetUpdater.updateAllWidgets(context)
                         val silent = intent.getBooleanExtra("extra_silent_dismiss", false)
@@ -65,8 +68,11 @@ class NotificationActionReceiver : BroadcastReceiver() {
                         val task = app.dao.getTaskById(taskId) ?: return@launch
                         val now = System.currentTimeMillis()
                         val expired = task.isNagging && (task.nagMissed || (task.expirationTimeMillis != null && now >= task.expirationTimeMillis))
+                        val isPre = intent.getBooleanExtra(VigilNotificationHelper.EXTRA_IS_PRE_REMINDER, false)
+                        if (isPre) {
+                            return@launch
+                        }
                         if (!task.isCompleted && !expired) {
-                            val isPre = intent.getBooleanExtra(VigilNotificationHelper.EXTRA_IS_PRE_REMINDER, false)
                             val preMin = intent.getIntExtra(VigilNotificationHelper.EXTRA_PRE_MINUTES, 0)
                             val modeOverride = intent.getStringExtra(VigilNotificationHelper.EXTRA_DELIVERY_MODE)
                                 ?.let { com.example.data.local.DeliveryMode.fromName(it) }
@@ -74,7 +80,7 @@ class NotificationActionReceiver : BroadcastReceiver() {
                                 context = context,
                                 task = task,
                                 settings = settings,
-                                isPreReminder = isPre,
+                                isPreReminder = false,
                                 preMinutes = preMin,
                                 effectiveDeliveryMode = modeOverride,
                             )
