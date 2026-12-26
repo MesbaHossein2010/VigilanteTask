@@ -138,7 +138,7 @@ class AlarmRingingService : Service() {
 
             // Test Alarm always mirrors full real alarm lockdown so users can verify lock behavior
             val effectiveStrictGuard = if (isTest) true else settings.strictAlarmGuard
-            val effectivePinScreen = if (isTest) true else settings.pinScreenOnAlarm
+            val effectivePinScreen = settings.pinScreenOnAlarm
 
             val state = RingingAlarmState(
                 taskId = taskId,

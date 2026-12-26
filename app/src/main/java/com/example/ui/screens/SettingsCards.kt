@@ -224,7 +224,7 @@ internal fun AlarmAudioCard(
         )
         SwitchRow(
             title = "Pin screen while ringing",
-            subtitle = "Also uses Android Screen Pinning on top of Accessibility Guard to block home/recents swipes",
+            subtitle = "Optional backup lock. Shows Android's system \"App is pinned\" popup — unnecessary when Accessibility Guard is ON",
             checked = settings.pinScreenOnAlarm,
             onCheckedChange = { c -> onUpdateSettings { it.copy(pinScreenOnAlarm = c) } },
         )

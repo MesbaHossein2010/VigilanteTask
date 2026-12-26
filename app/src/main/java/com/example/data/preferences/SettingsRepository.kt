@@ -40,7 +40,7 @@ class SettingsRepository(private val context: Context) {
         val OVERRIDE_SILENT = booleanPreferencesKey("override_silent")
         val KEEP_SCREEN_ON = booleanPreferencesKey("keep_screen_on")
         val STRICT_ALARM_GUARD = booleanPreferencesKey("strict_alarm_guard")
-        val PIN_SCREEN_ON_ALARM = booleanPreferencesKey("pin_screen_on_alarm")
+        val PIN_SCREEN_ON_ALARM = booleanPreferencesKey("pin_screen_on_alarm_opt_in")
         val DEFAULT_SNOOZE_MIN = intPreferencesKey("default_snooze_min")
         val SNOOZE_PRESETS = stringPreferencesKey("snooze_presets")
         val MAX_AUTO_SNOOZES = intPreferencesKey("max_auto_snoozes")

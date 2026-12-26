@@ -2,7 +2,12 @@ package com.example.ui.components
 
 import android.content.Context
 import android.text.format.DateFormat
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
@@ -17,15 +22,17 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Schedule
-import androidx.compose.material.icons.rounded.ViewAgenda
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -46,16 +53,23 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -84,10 +98,11 @@ enum class VigilTimePickerMode(val storageKey: String) {
 }
 
 /**
- * Unified dual-mode time picker dialog allowing users to switch smoothly between
- * the Material 3 Clock dial and a classic alarm-style scrolling Wheel ("slot machine") picker.
- * Remembers the user's preferred format across the entire app.
+ * Unified dual-mode time picker dialog following Material 3's compact layout:
+ * a small Clock / Slot-Wheel icon toggle sits in the bottom-left corner across
+ * from Cancel and Set Time, saving space and remembering the preferred mode.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun VigilTimePickerDialog(
     title: String,
@@ -107,141 +122,173 @@ fun VigilTimePickerDialog(
         mutableIntStateOf(initialMinute.coerceIn(0, 59))
     }
 
-    AlertDialog(
+    BasicAlertDialog(
         onDismissRequest = onDismiss,
-        title = {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-            )
-        },
-        text = {
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Surface(
+            shape = RoundedCornerShape(28.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            tonalElevation = 6.dp,
+            modifier = Modifier
+                .padding(horizontal = 24.dp)
+                .fillMaxWidth()
+                .widthIn(max = 360.dp)
+                .wrapContentHeight(),
+        ) {
             Column(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 14.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                // Obvious, discoverable mode switcher pill (Clock <-> Wheel)
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(3.dp),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        PickerModeSegment(
-                            icon = Icons.Rounded.Schedule,
-                            label = "Clock",
-                            selected = mode == VigilTimePickerMode.CLOCK,
-                            testTag = "time_picker_mode_clock",
-                            onClick = {
-                                if (mode != VigilTimePickerMode.CLOCK) {
-                                    mode = VigilTimePickerMode.CLOCK
-                                    VigilTimePickerMode.save(context, mode)
-                                }
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 16.dp),
+                )
+
+                AnimatedContent(
+                    targetState = mode,
+                    transitionSpec = { fadeIn() togetherWith fadeOut() },
+                    label = "time_picker_mode_transition",
+                ) { activeMode ->
+                    when (activeMode) {
+                        VigilTimePickerMode.CLOCK -> ClockDialPickerContent(
+                            hour24 = selectedHour24,
+                            minute = selectedMinute,
+                            is24Hour = is24Hour,
+                            onTimeChanged = { h, m ->
+                                selectedHour24 = h
+                                selectedMinute = m
                             },
-                            modifier = Modifier.weight(1f),
                         )
-                        PickerModeSegment(
-                            icon = Icons.Rounded.ViewAgenda,
-                            label = "Wheel",
-                            selected = mode == VigilTimePickerMode.WHEEL,
-                            testTag = "time_picker_mode_wheel",
-                            onClick = {
-                                if (mode != VigilTimePickerMode.WHEEL) {
-                                    mode = VigilTimePickerMode.WHEEL
-                                    VigilTimePickerMode.save(context, mode)
-                                }
+                        VigilTimePickerMode.WHEEL -> ClassicWheelTimePickerContent(
+                            hour24 = selectedHour24,
+                            minute = selectedMinute,
+                            is24Hour = is24Hour,
+                            onTimeChanged = { h, m ->
+                                selectedHour24 = h
+                                selectedMinute = m
                             },
-                            modifier = Modifier.weight(1f),
                         )
                     }
                 }
 
-                when (mode) {
-                    VigilTimePickerMode.CLOCK -> ClockDialPickerContent(
-                        hour24 = selectedHour24,
-                        minute = selectedMinute,
-                        is24Hour = is24Hour,
-                        onTimeChanged = { h, m ->
-                            selectedHour24 = h
-                            selectedMinute = m
+                Spacer(modifier = Modifier.height(10.dp))
+
+                // Compact M3 action bar: small mode-toggle icon in bottom-left, Cancel/Set Time on right
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    val isClock = mode == VigilTimePickerMode.CLOCK
+                    val toggleDesc = if (isClock) "Switch to wheel picker" else "Switch to clock dial"
+                    IconButton(
+                        onClick = {
+                            val next = if (isClock) VigilTimePickerMode.WHEEL else VigilTimePickerMode.CLOCK
+                            mode = next
+                            VigilTimePickerMode.save(context, next)
                         },
-                    )
-                    VigilTimePickerMode.WHEEL -> ClassicWheelTimePickerContent(
-                        hour24 = selectedHour24,
-                        minute = selectedMinute,
-                        is24Hour = is24Hour,
-                        onTimeChanged = { h, m ->
-                            selectedHour24 = h
-                            selectedMinute = m
-                        },
-                    )
+                        modifier = Modifier
+                            .testTag("time_picker_mode_toggle")
+                            .semantics { contentDescription = toggleDesc },
+                    ) {
+                        if (isClock) {
+                            SlotWheelIcon(
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(22.dp),
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Rounded.Schedule,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(22.dp),
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.weight(1f))
+
+                    TextButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.testTag("time_picker_cancel_button"),
+                    ) {
+                        Text("Cancel")
+                    }
+                    TextButton(
+                        onClick = { onConfirm(selectedHour24, selectedMinute) },
+                        modifier = Modifier.testTag("time_picker_confirm_button"),
+                    ) {
+                        Text(confirmLabel, fontWeight = FontWeight.Bold)
+                    }
                 }
             }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = { onConfirm(selectedHour24, selectedMinute) },
-                modifier = Modifier.testTag("time_picker_confirm_button"),
-            ) {
-                Text(confirmLabel, fontWeight = FontWeight.Bold)
-            }
-        },
-        dismissButton = {
-            TextButton(
-                onClick = onDismiss,
-                modifier = Modifier.testTag("time_picker_cancel_button"),
-            ) {
-                Text("Cancel")
-            }
-        },
-    )
+        }
+    }
 }
 
+/** Crisp 3-band roller icon suggesting the classic alarm slot-wheel time picker. */
 @Composable
-private fun PickerModeSegment(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    label: String,
-    selected: Boolean,
-    testTag: String,
-    onClick: () -> Unit,
+private fun SlotWheelIcon(
+    tint: Color,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(11.dp),
-        color = if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
-        modifier = modifier
-            .height(48.dp)
-            .testTag(testTag),
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center,
-            modifier = Modifier.padding(horizontal = 8.dp),
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(18.dp),
-            )
-            Spacer(modifier = Modifier.width(6.dp))
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelLarge.copy(
-                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                ),
-                color = if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-            )
-        }
+    Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+        val strokePx = w * 0.08f
+        // Center highlighted slot pill
+        drawRoundRect(
+            color = tint,
+            topLeft = Offset(w * 0.12f, h * 0.36f),
+            size = Size(w * 0.76f, h * 0.28f),
+            cornerRadius = CornerRadius(w * 0.10f, w * 0.10f),
+            style = Stroke(width = strokePx),
+        )
+        // Center tick bars (two digits side-by-side)
+        drawRoundRect(
+            color = tint,
+            topLeft = Offset(w * 0.26f, h * 0.455f),
+            size = Size(w * 0.18f, h * 0.09f),
+            cornerRadius = CornerRadius(w * 0.04f, w * 0.04f),
+        )
+        drawRoundRect(
+            color = tint,
+            topLeft = Offset(w * 0.56f, h * 0.455f),
+            size = Size(w * 0.18f, h * 0.09f),
+            cornerRadius = CornerRadius(w * 0.04f, w * 0.04f),
+        )
+        // Top faded wheel row bars
+        drawRoundRect(
+            color = tint.copy(alpha = 0.42f),
+            topLeft = Offset(w * 0.24f, h * 0.15f),
+            size = Size(w * 0.20f, h * 0.085f),
+            cornerRadius = CornerRadius(w * 0.04f, w * 0.04f),
+        )
+        drawRoundRect(
+            color = tint.copy(alpha = 0.42f),
+            topLeft = Offset(w * 0.56f, h * 0.15f),
+            size = Size(w * 0.20f, h * 0.085f),
+            cornerRadius = CornerRadius(w * 0.04f, w * 0.04f),
+        )
+        // Bottom faded wheel row bars
+        drawRoundRect(
+            color = tint.copy(alpha = 0.42f),
+            topLeft = Offset(w * 0.24f, h * 0.765f),
+            size = Size(w * 0.20f, h * 0.085f),
+            cornerRadius = CornerRadius(w * 0.04f, w * 0.04f),
+        )
+        drawRoundRect(
+            color = tint.copy(alpha = 0.42f),
+            topLeft = Offset(w * 0.56f, h * 0.765f),
+            size = Size(w * 0.20f, h * 0.085f),
+            cornerRadius = CornerRadius(w * 0.04f, w * 0.04f),
+        )
     }
 }
 
